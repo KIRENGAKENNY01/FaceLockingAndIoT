@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceLock Distributed Control - {{ team_id }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0a0e14;
+            --card-bg: #151b23;
+            --accent: #00d2ff;
+            --accent-glow: rgba(0, 210, 255, 0.4);
+            --text: #e6edf3;
+            --success: #238636;
+            --danger: #da3633;
+            --left-color: #f0ad4e;
+            --right-color: #5bc0de;
+            --center-color: #5cb85c;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        header {
+            width: 100%;
+            padding: 20px 0;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(21, 27, 35, 1) 0%, rgba(10, 14, 20, 0) 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            margin: 0;
+            letter-spacing: 4px;
+            color: var(--accent);
+            text-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .team-badge {
+            display: inline-block;
+            background: var(--card-bg);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            padding-bottom: 50px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .value {
+            font-size: 3rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        #status-value {
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .confidence-ring {
+            width: 150px;
+            height: 150px;
+            position: relative;
+        }
+
+        svg {
+            transform: rotate(-90deg);
+        }
+
+        circle {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+
+        circle.bg {
+            stroke: rgba(255, 255, 255, 0.1);
+        }
+
+        circle.progress {
+            stroke: var(--accent);
+            stroke-dasharray: 440;
+            stroke-dashoffset: 440;
+            transition: stroke-dashoffset 0.5s ease;
+            filter: drop-shadow(0 0 5px var(--accent-glow));
+        }
+
+        .percent {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .details {
+            width: 100%;
+            margin-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .detail-item span {
+            display: block;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #444;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .status-offline {
+            background: var(--danger);
+        }
+
+        #log-container {
+            grid-column: 1 / -1;
+            max-height: 200px;
+            overflow-y: auto;
+            background: #000;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            border-bottom: 1px solid #111;
+            padding-bottom: 2px;
+        }
+
+        .timestamp { color: #888; margin-right: 10px; }
+        .topic { color: var(--accent); margin-right: 10px; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.6; }
+        }
+
+        .active-pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>FACELOCK COMMAND</h1>
+        <div class="team-badge">TEAM ID: {{ team_id }}</div>
+    </header>
+
+    <div class="container">
+        <!-- Movement State Card -->
+        <div class="card">
+            <div class="label">Current Movement State</div>
+            <div id="status-value" class="value">SEARCHING...</div>
+            <div class="details">
+                <div class="detail-item">
+                    <span>Node Status</span>
+                    <div id="node-status"><span class="status-dot"></span>OFFLINE</div>
+                </div>
+                <div class="detail-item">
+                    <span>Broker</span>
+                    <div>{{ broker_ip }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confidence Card -->
+        <div class="card">
+            <div class="label">Tracking Confidence</div>
+            <div class="confidence-ring">
+                <svg width="150" height="150">
+                    <circle class="bg" cx="75" cy="75" r="70"></circle>
+                    <circle id="confidence-bar" class="progress" cx="75" cy="75" r="70"></circle>
+                </svg>
+                <div id="confidence-value" class="percent">0%</div>
+            </div>
+            <div class="details">
+                <div class="detail-item">
+                    <span>Last Update</span>
+                    <div id="last-update">--:--:--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Logs -->
+        <div id="log-container">
+            <div class="log-entry">Waiting for connection...</div>
+        </div>
+    </div>
+
+    <script>
+        const statusEl = document.getElementById('status-value');
+        const confidenceEl = document.getElementById('confidence-value');
+        const confidenceBar = document.getElementById('confidence-bar');
+        const lastUpdateEl = document.getElementById('last-update');
+        const nodeStatusEl = document.getElementById('node-status');
+        const logContainer = document.getElementById('log-container');
+
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/vision/`;
+        const socket = new WebSocket(wsUrl);
+
+        function addLog(topic, data) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `<span class="timestamp">[${time}]</span><span class="topic">${topic}</span><span>${JSON.stringify(data)}</span>`;
+            logContainer.prepend(entry);
+            if (logContainer.childNodes.length > 50) logContainer.removeChild(logContainer.lastChild);
+        }
+
+        socket.onopen = () => {
+            console.log('Connected to WebSocket');
+            addLog('SYSTEM', 'WebSocket Connected');
+        };
+
+        socket.onmessage = (event) => {
+            const message = JSON.parse(event.data);
+            const topic = message.topic;
+            const data = message.data;
+
+            addLog(topic, data);
+
+            if (topic.includes('movement')) {
+                statusEl.textContent = data.status;
+                
+                // Color coding
+                if (data.status === 'MOVE_LEFT') statusEl.style.color = 'var(--left-color)';
+                else if (data.status === 'MOVE_RIGHT') statusEl.style.color = 'var(--right-color)';
+                else if (data.status === 'CENTERED') statusEl.style.color = 'var(--center-color)';
+                else statusEl.style.color = 'var(--accent)';
+
+                const conf = (data.confidence * 100).toFixed(0);
+                confidenceEl.textContent = `${conf}%`;
+                
+                // Circle progress: circumference = 2 * pi * 70 = 440
+                const offset = 440 - (data.confidence * 440);
+                confidenceBar.style.strokeDashoffset = offset;
+
+                lastUpdateEl.textContent = new Date(data.timestamp * 1000).toLocaleTimeString();
+                
+                // Keep node online when receiving movement
+                nodeStatusEl.innerHTML = '<span class="status-dot status-online"></span>ONLINE';
+            } else if (topic.includes('heartbeat')) {
+                nodeStatusEl.innerHTML = '<span class="status-dot status-online"></span>ONLINE';
+                setTimeout(() => {
+                    // This is a simple logic to show offline if no heartbeat/movement for long
+                }, 10000);
+            }
+        };
+
+        socket.onclose = () => {
+            nodeStatusEl.innerHTML = '<span class="status-dot status-offline"></span>DISCONNECTED';
+            addLog('SYSTEM', 'WebSocket Disconnected');
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+opencv-python 
+numpy==1.26.4 
+onnxruntime==1.20.1 
+scipy 
+tqdm 
+mediapipe
+paho-mqtt
+django
+channels
+daphne
+channels-redis
+django-environ
